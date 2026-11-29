@@ -1,4 +1,4 @@
-# Managed by `vulnetix gha init`. Edit .vulnetix/workflow.yaml and re-run it.
+# Managed by `vulnesis gha init`. Edit .vulnetix/workflow.yaml and re-run it.
 name: Vulnetix Security
 
 on:
@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: Vulnetix/cli/secrets@v4.24.6
+      - uses: Vulnesis/cli/secrets@v0.0.1
         with:
           org-id: ${{ secrets.VULNETIX_ORG_ID }}
           api-key: ${{ secrets.VULNETIX_API_KEY }}
@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: Vulnetix/cli/license@v4.24.6
+      - uses: Vulnesis/cli/license@v0.0.1
         with:
           org-id: ${{ secrets.VULNETIX_ORG_ID }}
           api-key: ${{ secrets.VULNETIX_API_KEY }}
@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: Vulnetix/cli/gha-workflows@v4.24.6
+      - uses: Vulnesis/cli/gha-workflows@v0.0.1
         with:
           org-id: ${{ secrets.VULNETIX_ORG_ID }}
           api-key: ${{ secrets.VULNETIX_API_KEY }}
@@ -73,7 +73,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: Vulnetix/cli/gha-upload@v4.24.6
+      - uses: Vulnesis/cli/gha-upload@v0.0.1
         with:
           org-id: ${{ secrets.VULNETIX_ORG_ID }}
           api-key: ${{ secrets.VULNETIX_API_KEY }}
