@@ -2,7 +2,7 @@
 # Re-run `vulnesis gha setup <tool>` to add a scanner; edits here are overwritten.
 #
 # Each scanner runs independently and uploads its report as a workflow
-# artifact. The publish job then hands every artifact to Vulnetix in one go,
+# artifact. The publish job then hands every artifact to Vulnesis in one go,
 # attributed to the tool that produced it.
 
 name: Third-Party Scanners
@@ -703,7 +703,7 @@ jobs:
           retention-days: 7
 
   publish:
-    name: Publish to Vulnetix
+    name: Publish to Vulnesis
     runs-on: [self-hosted, Linux, X64, vulnesis-cf]
     needs: [bearer, cdxgen, conftest, detect-secrets, github-sbom, gitleaks, grype, noseyparker, opengrep, osv-scanner, scancode, semgrep, syft, trivy-fs, trufflehog, zizmor]
     if: always()
@@ -715,7 +715,7 @@ jobs:
       VULNETIX_API_KEY: ${{ secrets.VULNETIX_API_KEY }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Install Vulnetix CLI
+      - name: Install Vulnesis CLI
         run: |
           curl -fsSL https://cli.vulnes.is/install.sh | sh -s -- --install-dir "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
