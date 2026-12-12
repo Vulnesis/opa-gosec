@@ -1,14 +1,21 @@
 # SPDX-License-Identifier: Apache-2.0
-# Detect SQL injection via taint: user input flowing into database query execution.
+# Detect SQL injection via taint: request input flowing into database query execution.
+#
+# The source (query, form, header, path or body input of an *http.Request)
+# and the sink (Query, Exec, QueryRow and their Context forms) must sit in the
+# same handler function. r.URL.Query() is a source, never a sink, and a call
+# whose query is a constant string is not reported. Test files are skipped,
+# as upstream does without -tests.
 
 package vulnetix.rules.gosec_g701
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
 	"id": "GOSEC-G701",
 	"name": "SQL injection (taint analysis)",
-	"description": "User-controlled input appears to flow into a SQL query execution function (db.Query, db.Exec, db.QueryRow). Use parameterized queries or prepared statements to prevent SQL injection.",
+	"description": "An HTTP handler reads user input from the request and runs a SQL query built from a non-constant string (db.Query, db.Exec, db.QueryRow and their Context forms) in the same function. Use parameterized queries or prepared statements to prevent SQL injection. A query given as a constant string literal is not reported. Test files are skipped, as upstream gosec does by default.",
 	"help_uri": "https://github.com/securego/gosec/blob/master/rules/sql_taint.go",
 	"languages": ["go"],
 	"severity": "critical",
@@ -22,48 +29,31 @@ metadata := {
 	"tags": ["go", "gosec", "sql-injection", "taint", "database"],
 }
 
-# User input sources
-user_input_patterns := [
-	"r.URL.Query()",
-	"r.FormValue(",
-	"r.PostFormValue(",
-	"r.Form[",
-	"r.PostForm[",
-	"r.Header.Get(",
-	"req.URL.Query()",
-	"req.FormValue(",
-]
+# A query call with arguments; URL.Query() has none and is excluded anyway.
+_sink_re := `(^|[^\w])(\w+)\.(Query|Exec|QueryRow)(Context)?\(\s*[^)\s]`
 
-# Database sink patterns
-db_sink_patterns := [
-	"db.Query(",
-	"db.Exec(",
-	"db.QueryRow(",
-	"db.QueryContext(",
-	"db.ExecContext(",
-	"db.QueryRowContext(",
-	".Query(",
-	".Exec(",
-	".QueryRow(",
-]
+# The query argument (after ctx in the Context forms) is a constant string,
+# emptied to "" or `` by code().
+_constant_query_re := "\\.(Query|Exec|QueryRow)(Context)?\\(\\s*([\\w.]+(\\(\\))?\\s*,\\s*)?(\"\"|``)\\s*(,|\\)|$)"
 
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	content := input.file_contents[path]
-	# File has both user input and db sinks
-	some src in user_input_patterns
-	contains(content, src)
+	contains(content, "*http.Request")
 	lines := split(content, "\n")
 	some i, line in lines
-	some sink in db_sink_patterns
-	contains(line, sink)
-	# The query argument looks like a variable (not a plain string literal)
-	not regex.match(`\.(Query|Exec|QueryRow)\s*\(\s*"[^"]*"\s*(,|\))`, line)
-	not startswith(trim_space(line), "//")
+	regex.match(`\.(Query|Exec|QueryRow)`, line)
+	code := helpers.code(line)
+	m := regex.find_all_string_submatch_n(_sink_re, code, 1)[0]
+	m[2] != "URL"
+	not regex.match(_constant_query_re, code)
+	text := helpers.handler_text(lines, i)
+	regex.match(helpers.request_input_re, text)
 	finding := {
 		"rule_id": metadata.id,
-		"message": "Potential SQL injection: user input may flow into database query — use parameterized queries",
+		"message": "Potential SQL injection: request input and a non-constant SQL query meet in this handler; use parameterized queries",
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,
