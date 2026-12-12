@@ -69,7 +69,7 @@ vulnetix sast --rule Vulnesis/opa-gosec --disable-default-rules /path/to/go/proj
 | GOSEC-G505 | g505.rego | critical | CWE-327 | Import of crypto/sha1 |
 | GOSEC-G506 | g506.rego | critical | CWE-327 | Import of golang.org/x/crypto/md4 |
 | GOSEC-G507 | g507.rego | critical | CWE-327 | Import of golang.org/x/crypto/ripemd160 |
-| GOSEC-G601 | g601.rego | low | CWE-118 | Implicit memory aliasing in range loop |
+| GOSEC-G601 | g601.rego | low | CWE-118 | Implicit memory aliasing in range loop (modules below Go 1.22 only) |
 | GOSEC-G602 | g602.rego | low | CWE-118 | Slice bounds out of range |
 | GOSEC-G701 | g701.rego | critical | CWE-89 | SQL injection (taint analysis) |
 | GOSEC-G702 | g702.rego | critical | CWE-78 | Command injection (taint analysis) |
@@ -119,6 +119,7 @@ Rules use text-pattern matching (not AST analysis) so they work on raw Go source
 - Some rules may produce false positives on commented-out code or string constants that happen to match patterns
 - Taint analysis rules (G7xx) are heuristic: they check whether user-input source patterns and dangerous sink patterns both appear in the same file
 - Rules skip lines that begin with `//` to reduce noise from commented code
+- GOSEC-G601 reads the go directive of the nearest `go.mod` above each file and is silent for Go 1.22 and later, where range loop variables are per-iteration (upstream gosec does the same)
 
 ## License
 
