@@ -44,6 +44,7 @@ file_sink_patterns := [
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	content := input.file_contents[path]
 	some src in user_input_patterns
 	contains(content, src)
