@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g123
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -25,14 +26,16 @@ metadata := {
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	content := input.file_contents[path]
 	# VerifyPeerCertificate is set as a field but VerifyConnection is not set as a field
 	contains(content, "VerifyPeerCertificate")
 	# Check for actual field assignment (not just a comment mention) using regex
 	not regex.match(`(?s).*\bVerifyConnection\s*:`, content)
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
-	contains(line, "VerifyPeerCertificate")
+	contains(helpers.code(line), "VerifyPeerCertificate")
 	not startswith(trim_space(line), "//")
 	finding := {
 		"rule_id": metadata.id,
@@ -48,9 +51,11 @@ findings contains finding if {
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
-	contains(line, "SessionTicketKey")
+	contains(helpers.code(line), "SessionTicketKey")
 	not startswith(trim_space(line), "//")
 	finding := {
 		"rule_id": metadata.id,

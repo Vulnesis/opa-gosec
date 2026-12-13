@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g704
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -44,10 +45,12 @@ http_client_patterns := [
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	content := input.file_contents[path]
 	some src in user_input_patterns
 	contains(content, src)
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	some sink in http_client_patterns
 	contains(line, sink)

@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g708
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -47,6 +48,7 @@ findings contains finding if {
 	some src in user_input_patterns
 	contains(content, src)
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	some sink in template_sink_patterns
 	contains(line, sink)

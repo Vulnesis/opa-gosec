@@ -87,3 +87,41 @@ handler_text(lines, i) := text if {
 	text := func_text(lines, i)
 	contains(text, "*http.Request")
 }
+
+# generated_lines(lines) holds for a file carrying the standard generated-code
+# header (https://go.dev/s/generatedcode): a line "// Code generated ... DO NOT
+# EDIT." before the package clause. Generated code (protobuf, stringer, sqlc)
+# is fixed by changing its generator, so a finding on it cannot be acted on.
+# The header must come before the package clause, so only the first lines are
+# read.
+generated_lines(lines) if {
+	some line in array.slice(lines, 0, 40)
+	startswith(line, "// Code generated ")
+	endswith(trim_right(line, "\r"), " DO NOT EDIT.")
+}
+
+# block_end(lines, s) is the index of the line that closes the brace block
+# opened on line s: the first line after s where the count of "{" minus "}" in
+# code, summed from s, comes back to zero. Literals and comments are blanked
+# first, so a brace in a string does not count. Blocks longer than 600 lines
+# are not followed.
+block_end(lines, s) := min(ends) if {
+	last := min([count(lines) - 1, s + 600])
+	deltas := [_brace_delta(lines[j]) | some j in numbers.range(s, last)]
+	deltas[0] > 0
+	ends := [e |
+		some k in numbers.range(1, count(deltas) - 1)
+		sum(array.slice(deltas, 0, k + 1)) <= 0
+		e := s + k
+	]
+	count(ends) > 0
+}
+
+# A block that opens and closes on line s (a one-line function literal) ends
+# there.
+block_end(lines, s) := s if {
+	contains(code(lines[s]), "{")
+	_brace_delta(lines[s]) == 0
+}
+
+_brace_delta(line) := count(indexof_n(c, "{")) - count(indexof_n(c, "}")) if c := code(line)

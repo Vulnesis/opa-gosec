@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g703
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -50,6 +51,7 @@ findings contains finding if {
 	not contains(content, "filepath.Clean")
 	not contains(content, "strings.HasPrefix")
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	some sink in file_sink_patterns
 	contains(line, sink)

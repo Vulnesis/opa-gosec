@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g506
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -26,6 +27,7 @@ findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "golang.org/x/crypto/md4")
 	not startswith(trim_space(line), "//")

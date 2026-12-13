@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g124
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -25,11 +26,13 @@ metadata := {
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	content := input.file_contents[path]
 	contains(content, "http.Cookie{")
 	# File uses Cookie but doesn't set Secure: true
 	not contains(content, "Secure: true")
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "http.Cookie{")
 	not startswith(trim_space(line), "//")
@@ -47,11 +50,13 @@ findings contains finding if {
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	content := input.file_contents[path]
 	contains(content, "http.Cookie{")
 	# File uses Cookie but doesn't set HttpOnly: true
 	not contains(content, "HttpOnly: true")
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "http.Cookie{")
 	not startswith(trim_space(line), "//")

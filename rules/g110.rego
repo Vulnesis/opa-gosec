@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g110
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -43,6 +44,7 @@ findings contains finding if {
 	content := input.file_contents[path]
 	file_uses_decompressor(content)
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "io.Copy(")
 	not contains(line, "io.LimitReader")

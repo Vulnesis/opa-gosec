@@ -44,6 +44,7 @@ findings contains finding if {
 	endswith(path, ".go")
 	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "fmt.Sprintf(")
 	contains(helpers.code(line), "fmt.Sprintf(")

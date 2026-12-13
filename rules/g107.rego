@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g107
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -25,7 +26,9 @@ metadata := {
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	# http.Get/Post/Head/Do with a variable (not a string literal)
 	regex.match(`http\.(Get|Post|Head)\s*\(\s*[^"]`, line)
@@ -45,7 +48,9 @@ findings contains finding if {
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	# http.NewRequest with variable URL
 	regex.match(`http\.NewRequest\s*\([^,]+,\s*[^"]`, line)

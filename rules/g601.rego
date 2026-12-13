@@ -5,18 +5,22 @@
 # in modules whose go.mod declares a language version below 1.22. Upstream
 # gosec stopped reporting G601 for Go 1.22 and later for the same reason. This
 # rule reads the go directive of the nearest go.mod above each .go file and
-# stays silent when it is 1.22 or later. A file with no go.mod above it in the
-# scan (GOPATH layout, go.mod excluded) is still checked, because its language
-# version is unknown.
+# reports only when that go.mod is in the scan input and declares a version
+# below 1.22 (or no go directive, which Go reads as 1.16). When no go.mod is
+# visible (the scan root is below the module root, the input holds only
+# changed files, or go.mod was excluded) the rule stays silent: upstream
+# decides by the toolchain running it, and every supported toolchain is 1.22
+# or later, so silence is what upstream reports for an unknown module too.
 
 package vulnetix.rules.gosec_g601
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
 	"id": "GOSEC-G601",
 	"name": "Implicit memory aliasing in range loop",
-	"description": "In Go versions before 1.22, the loop variable in a range loop is reused across iterations. Taking the address of the loop variable (&v) captures the same memory address, causing all iterations to see the last value. Use a local copy inside the loop body. Not reported for files in a module whose go.mod declares go 1.22 or later, where every iteration has its own variable (matching upstream gosec, which disables G601 for Go 1.22+).",
+	"description": "In Go versions before 1.22, the loop variable in a range loop is reused across iterations. Taking the address of the loop variable (&v) captures the same memory address, causing all iterations to see the last value. Use a local copy inside the loop body. Reported only for files in a module whose go.mod is in the scan and declares a version below 1.22 (or no go directive). From Go 1.22 every iteration has its own variable, and upstream gosec disables G601 when run by a Go 1.22+ toolchain, so a file with no visible go.mod is not reported.",
 	"help_uri": "https://github.com/securego/gosec/blob/master/rules/implicit_aliasing.go",
 	"languages": ["go"],
 	"severity": "low",
@@ -45,28 +49,28 @@ _owning_gomod(path) := found[count(found) - 1] if {
 	count(found) > 0
 }
 
-# The module targets Go 1.22 or later: go 1.N with N >= 22, or a major above 1.
-_modern_go(gomod) if {
+# The module targets a Go version below 1.22: go 1.N with N < 22.
+_legacy_go(gomod) if {
 	m := regex.find_all_string_submatch_n(`(?m)^\s*go\s+(\d+)\.(\d+)`, input.file_contents[gomod], 1)[0]
 	to_number(m[1]) == 1
-	to_number(m[2]) >= 22
+	to_number(m[2]) < 22
 }
 
-_modern_go(gomod) if {
-	m := regex.find_all_string_submatch_n(`(?m)^\s*go\s+(\d+)\.(\d+)`, input.file_contents[gomod], 1)[0]
-	to_number(m[1]) > 1
-}
+# A go.mod with no go directive is read as Go 1.16.
+_legacy_go(gomod) if not regex.match(`(?m)^\s*go\s+\d`, input.file_contents[gomod])
 
-_per_iteration_loopvars(path) if _modern_go(_owning_gomod(path))
+_shared_loopvars(path) if _legacy_go(_owning_gomod(path))
 
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
-	not _per_iteration_loopvars(path)
+	not helpers.test_file(path)
+	_shared_loopvars(path)
 	content := input.file_contents[path]
 	# File contains a range loop
 	regex.match(_range_re, content)
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	not startswith(trim_space(line), "//")
 	# One of the nearby preceding lines (up to 5 back) is the range statement

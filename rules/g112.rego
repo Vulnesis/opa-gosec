@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g112
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -29,6 +30,7 @@ findings contains finding if {
 	content := input.file_contents[path]
 	contains(content, "http.Server{")
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "http.Server{")
 	not startswith(trim_space(line), "//")

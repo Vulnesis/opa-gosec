@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g404
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -25,7 +26,9 @@ metadata := {
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, `"math/rand"`)
 	not startswith(trim_space(line), "//")
@@ -43,7 +46,9 @@ findings contains finding if {
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	regex.match(`rand\.(New|Intn|Int63|Float64|Seed)\s*\(`, line)
 	# Ensure it's not crypto/rand (which uses .Read, not .Intn etc.)

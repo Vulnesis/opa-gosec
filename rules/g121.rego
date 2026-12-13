@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g121
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -26,6 +27,7 @@ findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	# Overbroad bypass pattern — root or wildcard path disables protection for everything
 	contains(line, "AddInsecureBypassPattern")
@@ -45,6 +47,7 @@ findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "AllowAll()")
 	not startswith(trim_space(line), "//")
@@ -63,6 +66,7 @@ findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	regex.match(`AllowOrigins?\s*:.*"\*"`, line)
 	not startswith(trim_space(line), "//")
@@ -81,6 +85,7 @@ findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, `"Access-Control-Allow-Origin"`)
 	contains(line, `"*"`)

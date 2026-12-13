@@ -48,6 +48,7 @@ findings contains finding if {
 	content := input.file_contents[path]
 	contains(content, "*http.Request")
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, ".")
 	m := regex.find_all_string_submatch_n(_sink_re, helpers.code(line), 1)[0]
