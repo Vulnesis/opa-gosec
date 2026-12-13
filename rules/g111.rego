@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g111
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -25,7 +26,9 @@ metadata := {
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "http.FileServer")
 	# http.Dir("/") or http.Dir(".") serve too broadly
@@ -45,7 +48,9 @@ findings contains finding if {
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "http.FileServer")
 	# http.FileServer with a variable path (not a literal)

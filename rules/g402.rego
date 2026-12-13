@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g402
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -26,6 +27,7 @@ findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "InsecureSkipVerify")
 	contains(line, "true")
@@ -45,6 +47,7 @@ findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	# MinVersion set to TLS 1.0 or 1.1
 	regex.match(`MinVersion\s*:\s*tls\.(VersionTLS10|VersionTLS11|VersionSSL30)`, line)

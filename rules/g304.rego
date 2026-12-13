@@ -72,6 +72,7 @@ findings contains finding if {
 	endswith(path, ".go")
 	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	regex.match(`(os|ioutil)\.`, line)
 	m := regex.find_all_string_submatch_n(_open_re, helpers.code(line), 1)[0]

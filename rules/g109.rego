@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g109
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -26,6 +27,7 @@ findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "strconv.Atoi")
 	regex.match(`int(32|16)\s*\(`, line)
@@ -48,6 +50,7 @@ findings contains finding if {
 	# File uses strconv.Atoi and elsewhere narrows to a smaller integer type
 	contains(content, "strconv.Atoi")
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	regex.match(`\bint(32|16)\s*\([a-zA-Z_][a-zA-Z0-9_]*\)`, line)
 	not startswith(trim_space(line), "//")

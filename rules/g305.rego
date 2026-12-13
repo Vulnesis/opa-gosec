@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g305
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -29,6 +30,7 @@ findings contains finding if {
 	# Uses archive extraction
 	regex.match(`(zip\.NewReader|tar\.NewReader|archive/zip|archive/tar)`, content)
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	# Opens or creates files from archive entry name without cleaning the path
 	regex.match(`(os\.(Open|Create|OpenFile|MkdirAll)|filepath\.Join)\s*\(.*\.Name`, line)

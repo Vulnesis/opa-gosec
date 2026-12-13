@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g114
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -25,7 +26,9 @@ metadata := {
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	regex.match(`http\.(ListenAndServe|ListenAndServeTLS|Serve)\s*\(`, line)
 	not startswith(trim_space(line), "//")

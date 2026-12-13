@@ -56,6 +56,7 @@ findings contains finding if {
 	endswith(path, ".go")
 	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "range")
 	m := regex.find_all_string_submatch_n(`^\s*for\s+(\w+)\s*(?:,\s*\w+\s*)?:=\s*range\s+([A-Za-z_][\w.]*)\s*\{\s*$`, helpers.code(line), 1)[0]
@@ -88,6 +89,7 @@ findings contains finding if {
 	endswith(path, ".go")
 	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "make(")
 	m := regex.find_all_string_submatch_n(`(\w+)\s*:?=\s*make\(\s*\[\][^,()]+,\s*(\d+)\s*(?:,\s*(\d+)\s*)?\)`, helpers.code(line), 1)[0]

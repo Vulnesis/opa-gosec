@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g301
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -29,6 +30,7 @@ findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	regex.match(`os\.(Mkdir|MkdirAll)\s*\(`, line)
 	some perm in permissive_dir_perms

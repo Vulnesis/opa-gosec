@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g113
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -30,6 +31,7 @@ findings contains finding if {
 	contains(content, "Transfer-Encoding")
 	contains(content, "Content-Length")
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "Transfer-Encoding")
 	not startswith(trim_space(line), "//")

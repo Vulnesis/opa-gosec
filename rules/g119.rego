@@ -3,6 +3,7 @@
 
 package vulnetix.rules.gosec_g119
 
+import data.vulnetix.gosec_helpers as helpers
 import rego.v1
 
 metadata := {
@@ -26,6 +27,7 @@ findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	# CheckRedirect callback that copies all headers from previous request via the via slice
 	regex.match(`req\.Header\s*=\s*via\[`, line)
@@ -45,6 +47,7 @@ findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "http.Redirect(")
 	# URL argument is a variable (contains r. or req. suggesting user input)

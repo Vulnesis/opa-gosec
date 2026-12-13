@@ -52,6 +52,7 @@ findings contains finding if {
 	contains(content, "*http.Request")
 	not contains(content, `"html/template"`)
 	lines := split(content, "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "w")
 	code := helpers.code(line)

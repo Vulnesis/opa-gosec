@@ -41,6 +41,7 @@ findings contains finding if {
 	endswith(path, ".go")
 	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, "Listen")
 	not helpers.comment_line(line)
@@ -62,6 +63,7 @@ findings contains finding if {
 	endswith(path, ".go")
 	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
+	not helpers.generated_lines(lines)
 	some i, line in lines
 	contains(line, `:`)
 	not helpers.comment_line(line)
