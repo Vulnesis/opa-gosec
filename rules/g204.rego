@@ -26,13 +26,15 @@ metadata := {
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	endswith(path, ".go")
+	not helpers.test_file(path)
 	lines := split(input.file_contents[path], "\n")
 	not helpers.generated_lines(lines)
 	some i, line in lines
-	regex.match(`exec\.(Command|CommandContext)\s*\(`, line)
+	# Match code only: string contents and comments are blanked first.
+	c := helpers.code(line)
+	regex.match(`exec\.(Command|CommandContext)\s*\(`, c)
 	# At least one argument is a variable (not a bare string literal)
-	not regex.match(`exec\.(Command|CommandContext)\s*\(\s*"[^"]+"\s*\)`, line)
-	not startswith(trim_space(line), "//")
+	not regex.match(`exec\.(Command|CommandContext)\s*\(\s*""\s*\)`, c)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "exec.Command invoked with variable arguments — validate all inputs to prevent command injection",
