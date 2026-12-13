@@ -2,16 +2,17 @@
 # Detect filesystem operations on the walked path inside a filepath.Walk,
 # filepath.WalkDir or fs.WalkDir callback (symlink TOCTOU).
 #
-# Upstream gosec follows the callback passed to the walk (a function literal
-# or a named function) and reports a call in its body to an os or ioutil
-# function that opens, writes, removes, renames or changes the mode of a path
-# derived from the callback's path parameter. Stat and Lstat are not sinks,
-# and a filesystem call outside a walk callback is never reported. This rule
-# does the same on text: it finds the callback (a literal on the walk line or
-# the next one, or a function of that name declared in the same file), takes
-# its body by brace depth, and reports a sink whose arguments name the path
-# parameter or a variable assigned from an expression that names it. Test
-# files are skipped, as upstream does without -tests.
+# A walk reports a path, then the callback acts on it. Anyone who can write
+# under the walked tree can swap a directory or file for a symlink in that
+# window, so a call that resolves the path again (to read, write, list,
+# delete, rename or change it) can be sent outside the tree. This rule finds
+# the callback (a literal on the walk line or the next one, or a function of
+# that name declared in the same file), takes its body by brace depth, and
+# reports a call that resolves a path and acts on its target when the call's
+# arguments name the callback's path parameter or a variable assigned from an
+# expression that names it. Calls that only read metadata (Stat, Lstat) or
+# act on a link itself (Lchown, Readlink) are not reported, nor is anything
+# outside a walk callback. Test files are skipped, as gosec does by default.
 
 package vulnetix.rules.gosec_g122
 
@@ -21,7 +22,7 @@ import rego.v1
 metadata := {
 	"id": "GOSEC-G122",
 	"name": "filepath.Walk TOCTOU symlink traversal",
-	"description": "A filesystem operation inside a filepath.Walk, filepath.WalkDir or fs.WalkDir callback uses the callback's path argument (or a path built from it) in an open, write, remove, rename or chmod sink. Between the walk and the operation a symlink can be swapped in, redirecting the operation to an unintended target. Use os.Root-scoped APIs. Calls outside a walk callback, and Stat or Lstat calls, are not reported.",
+	"description": "Inside a filepath.Walk, filepath.WalkDir or fs.WalkDir callback, a call resolves the walked path again (or a path built from it) to open, read, write, list, create, remove, rename, link, truncate or change it. Anyone who can write under the tree can replace an entry with a symlink after the walk reported it, so the call can act on a target outside the tree. Open entries through an os.Root for the walked directory instead. Metadata reads (Stat, Lstat) and calls outside a walk callback are not reported.",
 	"help_uri": "https://github.com/securego/gosec/blob/master/analyzers/walk_symlink_race.go",
 	"languages": ["go"],
 	"severity": "medium",
@@ -37,7 +38,10 @@ metadata := {
 
 _walk_re := `\b(filepath\.Walk|filepath\.WalkDir|fs\.WalkDir)\(`
 
-_sink_re := `\b(os\.(Open|OpenFile|Create|WriteFile|ReadFile|Remove|RemoveAll|Mkdir|MkdirAll|Chmod|Chown|Lchown|Chtimes|Rename|Symlink|Link)|ioutil\.(ReadFile|WriteFile))\(`
+# Calls that resolve a path and act on what it points to: open, read, write,
+# list, create, delete, rename, link, truncate, and change mode, owner or
+# times.
+_sink_re := `\b(?:os\.(?:Open|OpenFile|Create|ReadFile|WriteFile|ReadDir|Remove|RemoveAll|Rename|Link|Symlink|Truncate|Mkdir|MkdirAll|Chmod|Chown|Chtimes)|ioutil\.(?:ReadFile|WriteFile|ReadDir))\(`
 
 # A function literal callback opened on the walk line.
 _callback(_, c, i) := [i, p] if {
@@ -99,7 +103,7 @@ findings contains finding if {
 	regex.match(sprintf(`\b%s\b`, [n]), args)
 	finding := {
 		"rule_id": metadata.id,
-		"message": "Filesystem operation inside a Walk/WalkDir callback uses the walked path; a symlink swapped in between the walk and the call redirects it. Use os.Root-scoped APIs",
+		"message": "Walk callback resolves the walked path again; a symlink planted after the walk can send this call outside the tree. Open paths through an os.Root for the walked directory",
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,

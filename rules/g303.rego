@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # Detect files created at a predictable path in the shared temp directory.
 #
-# Upstream gosec reports os.Create, os.WriteFile and ioutil.WriteFile when the
-# path is a literal under /tmp, /var/tmp or /usr/tmp, a call to os.TempDir(),
-# or a concatenation or path.Join/filepath.Join that starts with one of those.
-# os.CreateTemp and ioutil.TempFile are the safe API (they pick an unguessable
-# name and open with O_EXCL), so they are never reported, whatever directory
-# they are given. Test files and generated files are skipped.
+# A fixed name in a world-writable temp directory can be claimed first by
+# another local user, as a symlink to a file the program will then
+# overwrite. This rule reports os.Create, os.WriteFile and ioutil.WriteFile
+# when the path is a literal in a shared temp directory (/tmp, /var/tmp,
+# /dev/shm) or os.TempDir(), on its own, at the start of a concatenation, or
+# as the first element of a path.Join or filepath.Join. os.CreateTemp,
+# os.MkdirTemp and ioutil.TempFile choose an unguessable name and refuse an
+# existing one, so they are never reported, whatever directory they are
+# given. Test files and generated files are skipped.
 
 package vulnetix.rules.gosec_g303
 
@@ -32,7 +35,7 @@ metadata := {
 
 # The first argument of the sink: a shared temp path, optionally inside a
 # join, followed by the end of the argument, a separator or a concatenation.
-_tmp_arg := `(?:"(?:/usr|/var)?/tmp(?:/[^"]*)?"|os\.TempDir\(\))`
+_tmp_arg := `(?:"/(?:tmp|var/tmp|dev/shm)(?:/[^"]*)?"|os\.TempDir\(\))`
 
 _sink_re := sprintf(`\b(?:os\.(?:Create|WriteFile)|ioutil\.WriteFile)\(\s*(?:(?:path|filepath)\.Join\(\s*)?%s\s*[,)+]`, [_tmp_arg])
 
@@ -43,7 +46,7 @@ findings contains finding if {
 	lines := split(input.file_contents[path], "\n")
 	not helpers.generated_lines(lines)
 	some i, line in lines
-	regex.match(`tmp|TempDir`, line)
+	regex.match(`tmp|shm|TempDir`, line)
 	regex.match(_sink_re, line)
 	regex.match(`\b(os\.(Create|WriteFile)|ioutil\.WriteFile)\(`, helpers.code(line))
 	finding := {

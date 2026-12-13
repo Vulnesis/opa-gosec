@@ -36,7 +36,7 @@ vulnetix sast --rule Vulnesis/opa-gosec --disable-default-rules /path/to/go/proj
 | GOSEC-G114 | g114.rego | medium | CWE-676 | HTTP serve without timeout |
 | GOSEC-G115 | g115.rego | low | CWE-190 | Integer overflow in type conversion (unless the code shows a float, a bit reinterpretation, a deliberate truncation or a bound) |
 | GOSEC-G116 | g116.rego | medium | CWE-838 | Trojan Source bidirectional control characters |
-| GOSEC-G117 | g117.rego | low | CWE-499 | Sensitive struct field exposed via JSON, YAML, XML or TOML (string or byte field whose name or key is a secret word) |
+| GOSEC-G117 | g117.rego | low | CWE-499 | Sensitive struct field exposed via JSON, YAML, XML or TOML (string or byte field whose name or key denotes a secret) |
 | GOSEC-G118 | g118.rego | low | CWE-400 | Goroutine uses context.Background()/TODO() while the caller's context is in scope |
 | GOSEC-G119 | g119.rego | low | CWE-200 | Unsafe redirect with user-controlled URL |
 | GOSEC-G120 | g120.rego | low | CWE-400 | ParseMultipartForm without size limit |
@@ -50,7 +50,7 @@ vulnetix sast --rule Vulnesis/opa-gosec --disable-default-rules /path/to/go/proj
 | GOSEC-G204 | g204.rego | critical | CWE-78 | Command execution via subprocess |
 | GOSEC-G301 | g301.rego | medium | CWE-276 | Directory created with excessive permissions |
 | GOSEC-G302 | g302.rego | medium | CWE-276 | File created with excessive permissions |
-| GOSEC-G303 | g303.rego | medium | CWE-377 | Predictable tempfile path (os.Create/WriteFile under /tmp or os.TempDir(); os.CreateTemp is never reported) |
+| GOSEC-G303 | g303.rego | medium | CWE-377 | Predictable tempfile path (os.Create/WriteFile under /tmp, /var/tmp, /dev/shm or os.TempDir(); os.CreateTemp is never reported) |
 | GOSEC-G304 | g304.rego | high | CWE-22 | File path provided as taint input (variable, joined or concatenated path not cleaned) |
 | GOSEC-G305 | g305.rego | high | CWE-22 | File traversal in archive extraction |
 | GOSEC-G306 | g306.rego | medium | CWE-276 | File write with insecure permissions |
@@ -127,9 +127,9 @@ Rules use text-pattern matching (not AST analysis) so they work on raw Go source
 - GOSEC-G201 and G202 look for SQL in the string literal itself: two upper-case keywords as whole words, one beside SQL punctuation, or a lower-case statement shape. G201 also needs a `%s`, `%v` or `%q` verb
 - GOSEC-G602 cannot prove bounds as upstream's SSA analysis does, so it reports only overruns visible on the page: `s[i+N]` inside `for i := range s` with no `len(s)` check, and a constant index or bound beyond the constant size given to `make`
 - GOSEC-G601 reads the go directive of the nearest `go.mod` above each file and reports only when that go.mod is in the scan input and declares a version below 1.22 (or none). A file with no visible go.mod (scan root below the module root, an input of changed files only) is not reported: upstream decides by the toolchain that runs it, and every supported toolchain is 1.22 or later
-- GOSEC-G122 follows the callback passed to filepath.Walk, filepath.WalkDir or fs.WalkDir (a literal, or a function of that name in the same file), takes its body by brace depth, and reports os.Open, OpenFile, Create, ReadFile, WriteFile, Remove, RemoveAll, Mkdir, MkdirAll, Chmod, Chown, Lchown, Chtimes, Rename, Symlink and Link (and ioutil.ReadFile/WriteFile) whose arguments name the path parameter or a variable assigned from it. Stat and Lstat, and calls outside a callback, are not reported
+- GOSEC-G122 follows the callback passed to filepath.Walk, filepath.WalkDir or fs.WalkDir (a literal, or a function of that name in the same file), takes its body by brace depth, and reports calls that resolve the walked path again and act on its target (opening, reading, writing, listing, creating, removing, renaming, linking, truncating, or changing mode, owner or times) when their arguments name the path parameter or a variable assigned from it. Metadata reads (Stat, Lstat), calls on a link itself (Lchown, Readlink) and calls outside a callback are not reported
 - GOSEC-G115 cannot see types or ranges, so it skips conversions whose safety shows in the code: math function and float results, file modes, `intN(binary.*Endian.UintN(...))`, `intN(uintN(...))` and `PutUintN(b, uintN(v))` reinterpretation, shifts, masks and remainders, and variables parsed by strconv at a bit size that fits, assigned from a masked expression or compared against a bound in the same function
-- GOSEC-G117 matches the field name or its serialized key against a secret pattern as a whole word (api_key, access_token, client_secret, RefreshToken, password, secret) and only for string, byte-slice and string-slice fields with a json, yaml, xml or toml tag that is not "-". NextToken, MaxTokens, a bare Token and non-string fields do not match
+- GOSEC-G117 splits the field name and its tag key into words and reports a string or byte field whose words denote a secret: password, passwd, passphrase, secret, credential; an API, private, signing, encryption or master key; or a token after access, refresh, auth, bearer, session, id, oauth, api or jwt. A last word that only describes the secret (hint, name, url, id, path and the like), a bare token (pagination, LSP progress, model output), a []string list and fields of other types do not match, and a tag of "-" omits the field
 
 ## License
 
